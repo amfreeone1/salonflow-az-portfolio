@@ -1,87 +1,55 @@
-# SalonFlow AZ — Architecture Notes
+# SalonFlow AZ — Architecture and Validation Approach
 
-This document summarizes the architecture at a level suitable for a public portfolio. It intentionally excludes secrets, production identifiers, private database details and proprietary source code.
+This document describes the product at a conceptual level for a public portfolio. It is not a deployment diagram, security audit or guarantee of runtime behavior.
 
-## System shape
-
-SalonFlow AZ is a mobile-first full-stack web application built around a React/TanStack front end and a Supabase/PostgreSQL backend.
+## Conceptual system shape
 
 ```mermaid
-flowchart TB
-    subgraph Browser
-      C[Customer UI]
-      O[Owner UI]
-      PC[Publishable Supabase Client]
-    end
-
-    subgraph Server
-      TSF[TanStack Server Functions]
-      SC[Trusted Supabase Server Client]
-      V[Validation / Business Rules]
-    end
-
-    subgraph Data
-      DB[(PostgreSQL)]
-      RLS[Row Level Security / Grants]
-      RPC[Sensitive RPCs]
-    end
-
-    C --> PC
-    O --> PC
-    C --> TSF
-    O --> TSF
-    PC --> RLS --> DB
-    TSF --> V --> SC --> DB
-    SC --> RPC --> DB
+flowchart LR
+    U[Customer or business user] --> UI[Web interface]
+    UI --> A[Application logic]
+    A --> D[(Data layer)]
 ```
 
-## Trust boundaries
+The source project uses a React and TanStack web application, with Supabase/PostgreSQL and application-level validation. Technology references were checked against the source dependency manifest on 13 December 2026. The diagram deliberately omits operational topology and internal implementation details.
 
-### Browser-safe boundary
+## Engineering objectives
 
-The browser receives only configuration intended for public client use. Public catalog-style access goes through the publishable Supabase client and database authorization controls.
+- Present clear, localized customer journeys on mobile devices.
+- Separate user-facing interactions from privileged operations.
+- Validate input and enforce appropriate authorization at relevant boundaries.
+- Preserve consistent appointment outcomes and actionable error messages.
+- Review changes using explicit acceptance criteria and regression checks.
 
-### Trusted server boundary
+These are design objectives, not a claim that every control or workflow has been independently verified in production.
 
-Privileged operations are routed through server functions. The Supabase service-role credential is treated as server-only and is not intended to appear in client bundles, browser-visible environment variables, screenshots or logs.
+## Representative customer journey
 
-### Database boundary
+| Step | Intended behavior |
+| --- | --- |
+| Discover | Find a suitable service or provider. |
+| Choose | Select a service, specialist and available time. |
+| Review | See appointment details before confirmation. |
+| Confirm | Receive an accurate outcome, including clear feedback on failure. |
+| Manage | Support appropriate appointment management by the business. |
 
-Publicly reachable data operations are constrained through Row Level Security and reduced grants. Sensitive booking RPCs are intentionally separated from normal browser-side execution.
+The public directory interface was observed on 13 December 2026. The remaining journey is presented as intended product behavior, not proof of a completed real booking.
 
-## Booking flow
+## Illustrative acceptance criteria
 
-At a high level, a customer flow follows:
+The following examples are design and test-planning material, not executed test cases or measured results.
 
-1. open salon landing experience;
-2. select service;
-3. select specialist;
-4. choose an available date/time;
-5. submit booking data;
-6. server validates state and trusted operation requirements;
-7. booking is created / confirmed;
-8. owner-side workflows can manage the resulting appointment.
+| Scenario | Expected outcome |
+| --- | --- |
+| Valid appointment request | A clear result consistent with the accepted appointment state. |
+| Missing required input | Actionable validation feedback. |
+| Time no longer available | No misleading confirmation; appropriate feedback. |
+| Unsuccessful request | No successful status is displayed. |
 
-When availability is exhausted, the product also includes a controlled waitlist path.
+## AI-assisted verification workflow
 
-## Owner workflow
+I clarify requirements, review AI-generated implementation and test evidence, identify gaps, and coordinate corrective iterations. The source project contains build, lint, type-check and test scripts. A script's existence is not evidence of a passing run. Production readiness requires separate runtime evidence and review.
 
-The owner-facing product includes operational flows for:
+No private code, real customer records, credentials, detailed access rules or deployment configuration are included here.
 
-- authentication / onboarding;
-- appointments and status changes;
-- customer history and notes;
-- services and specialists;
-- working hours;
-- reminder / notification state;
-- operational statistics.
-
-## Verification approach
-
-The private production repository includes automated test coverage across multiple product areas rather than relying only on UI smoke tests. The project uses type checking, build verification, linting and targeted automated test suites.
-
-Representative tested areas include authentication, owner flows, booking, recovery, waitlist, notifications, reminder workers, marketplace/discovery, growth/distribution, revenue events and content workflows.
-
-## AI-assisted development
-
-AI tools were used extensively as part of implementation, debugging, review and iteration. Architecture and product claims in this portfolio are deliberately limited to behavior and boundaries that are supported by the underlying project artifacts.
+[Return to case study](../README.md)
